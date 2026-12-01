@@ -23,6 +23,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Android SDK & NDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          NDK_VERSION="26.3.11579264"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name "sdkmanager" | head -n 1)
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;$NDK_VERSION"
+          echo "ANDROID_HOME=$SDK_ROOT" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/$NDK_VERSION" >> $GITHUB_ENV
+          echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/$NDK_VERSION" >> $GITHUB_ENV
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -37,18 +48,17 @@ jobs:
       - name: Setup vcpkg & dependencies
         env:
           GH_TOKEN: ${{ github.token }}
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
           gh repo clone microsoft/vcpkg ~/vcpkg
           ~/vcpkg/bootstrap-vcpkg.sh
           ~/vcpkg/vcpkg install --triplet=arm64-android
           echo "VCPKG_ROOT=$HOME/vcpkg" >> $GITHUB_ENV
+          echo "VCPKGRS_DYNAMIC=0" >> $GITHUB_ENV
 
       - name: Build Rust library
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
-          cargo ndk -t arm64-v8a -o ./flutter/android/app/src/main/jniLibs build --release
+          mkdir -p ./flutter/android/app/src/main/jniLibs/arm64-v8a
+          cargo ndk -t arm64-v8a -o ./flutter/android/app/src/main/jniLibs build --release --features flutter
 
       - name: Build Android APK
         working-directory: flutter
