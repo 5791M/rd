@@ -1,0 +1,60 @@
+name: Custom Android Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build clang libclang-dev pkg-config nasm yasm autoconf automake libtool unzip wget
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Setup Rust & cargo-ndk
+        run: |
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk
+
+      - name: Setup vcpkg & dependencies
+        run: |
+          git clone https://github.com ~/vcpkg
+          ~/vcpkg/bootstrap-vcpkg.sh
+          ~/vcpkg/vcpkg install --triplet=arm64-android libvpx libyuv opus aom
+          echo "VCPKG_ROOT=$HOME/vcpkg" >> $GITHUB_ENV
+
+      - name: Build Rust library
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: |
+          cargo ndk -t arm64-v8a -o ./flutter/android/app/src/main/jniLibs build --release
+
+      - name: Build Android APK
+        working-directory: flutter
+        run: |
+          flutter pub get
+          flutter build apk --release --target-platform android-arm64
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustdesk-custom-arm64
+          path: flutter/build/app/outputs/flutter-apk/app-release.apk
