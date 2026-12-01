@@ -39,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
-          gh repo clone microsoft/vcpkg ~/vcpkg -- --depth=1
+          gh repo clone microsoft/vcpkg ~/vcpkg
           ~/vcpkg/bootstrap-vcpkg.sh
           ~/vcpkg/vcpkg install --triplet=arm64-android
           echo "VCPKG_ROOT=$HOME/vcpkg" >> $GITHUB_ENV
