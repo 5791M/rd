@@ -35,8 +35,10 @@ jobs:
           cargo install cargo-ndk
 
       - name: Setup vcpkg & dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone --depth=1 https://github.com ~/vcpkg
+          gh repo clone microsoft/vcpkg ~/vcpkg -- --depth=1
           ~/vcpkg/bootstrap-vcpkg.sh
           ~/vcpkg/vcpkg install --triplet=arm64-android libvpx libyuv opus aom
           echo "VCPKG_ROOT=$HOME/vcpkg" >> $GITHUB_ENV
