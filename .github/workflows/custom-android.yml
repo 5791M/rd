@@ -59,7 +59,8 @@ jobs:
       - name: Generate Flutter-Rust Bridge (if missing)
         run: |
           if [ ! -f "src/bridge_generated.rs" ]; then
-            cargo install cargo-expand flutter_rust_bridge_codegen --version 1.82.6
+            cargo install cargo-expand
+            cargo install flutter_rust_bridge_codegen --version 1.82.6
             cd flutter && flutter pub get && cd ..
             flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart --rust-output src/bridge_generated.rs
           fi
